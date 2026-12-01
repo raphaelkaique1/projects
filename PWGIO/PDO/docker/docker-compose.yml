@@ -1,13 +1,4 @@
 services:
-  app:
-    build:
-      context: ./
-      dockerfile: Dockerfile
-    container_name: pdo-app
-    restart: unless-stopped
-    working_dir: /var/www
-    volumes:
-      - ../src:/var/www
 
   db:
     container_name: pdo-db
@@ -22,6 +13,25 @@ services:
     ports:
       - 2345:5432
 
+  app:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+      target: app
+    container_name: pdo-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ../src:/var/www
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: pdo_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD unset}
+    depends_on:
+      - db
+
   nginx:
     image: nginx:stable-alpine3.24-perl
     container_name: pdo-nginx
@@ -31,6 +41,9 @@ services:
     volumes:
       - ../src:/var/www
       - ./nginx:/etc/nginx/conf.d
+    depends_on:
+      app:
+        condition: service_started
 
 volumes:
   postgres_data:

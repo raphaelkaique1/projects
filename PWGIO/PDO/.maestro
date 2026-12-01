@@ -1,0 +1,3 @@
+#!/bin/bash
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+docker compose --env-file .env -f docker/docker-compose.yml exec app composer dump-autoload

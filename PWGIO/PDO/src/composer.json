@@ -1,0 +1,10 @@
+{
+    "name": "app/pdo-lab",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "require": {}
+}
