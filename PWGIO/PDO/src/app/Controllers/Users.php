@@ -14,16 +14,14 @@ class Users
 
     public function all(): View
     {
-        $vars = [
+        $env = Config::getEnv(...[
             'DB_DRIVER',
             'DB_HOST',
             'DB_PORT',
             'DB_NAME',
             'DB_USERNAME',
             'DB_PASSWORD'
-        ];
-
-        $env = Config::getEnv(...$vars);
+        ]);
 
         try {
             $db = new \PDO(
