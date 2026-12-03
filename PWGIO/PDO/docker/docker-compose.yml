@@ -5,9 +5,9 @@ services:
     image: postgres:19.0
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD unset}
-      POSTGRES_DB: pdo_db
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME unset}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD unset}
+      DB_NAME: ${DB_NAME:?DB_NAME unset}
     volumes:
       - postgres_data:/var/lib/postgresql
     ports:
@@ -24,11 +24,12 @@ services:
     volumes:
       - ../src:/var/www
     environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-      DB_DATABASE: pdo_db
-      DB_USERNAME: postgres
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD unset}
+      DB_DRIVER: ${DB_DRIVER:?DB_DRIVER unset}
+      DB_HOST: ${DB_HOST:?DB_HOST unset}
+      DB_PORT: ${DB_PORT:?DB_PORT unset}
+      DB_NAME: ${DB_NAME:?DB_NAME unset}
+      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME unset}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD unset}
     depends_on:
       - db
 
