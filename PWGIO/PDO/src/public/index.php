@@ -1,11 +1,8 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 session_start();
-
-use App\Enums\HttpStatusCode;
-use App\View;
 
 define(
     constant_name: 'ROOT_DIR',
@@ -32,22 +29,4 @@ $router
     ->get(route: '/users/create', action: [App\Controllers\Users::class, 'create'])
     ->post(route: '/users/create', action: [App\Controllers\Users::class, 'store']);
 
-try {
-    $response = $router->resolve(
-        requestUri: $_SERVER['REQUEST_URI'],
-        requestMethod: $_SERVER['REQUEST_METHOD']
-    ) and $code = (HttpStatusCode::OK)()['code'];
-} catch (Throwable $error) {
-    $response = View::render(
-        view: 'error/404',
-        params: ['error' => $error->getMessage()]
-    ) and
-    $code = $error->getCode();
-}
-
-header(
-    header: 'Content-Type: text/html',
-    response_code: $code
-);
-
-echo $response;
+(new App\Main(router: $router))->run();

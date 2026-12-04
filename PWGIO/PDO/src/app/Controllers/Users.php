@@ -35,7 +35,7 @@ class Users
             );
 
             $stmt = $db->query(
-                query: 'SELECT * FROM users ORDER BY id DESC'
+                query: 'SELECT * FROM users ORDER BY full_name ASC'
             )
             ->fetchAll();
         } catch(\Throwable $error) {
@@ -70,7 +70,7 @@ class Users
         return View::render(view: 'users/create');
     }
 
-    public function store(): View
+    public function store(): void
     {
         [
             'full_name' => $fullName,
@@ -126,6 +126,9 @@ class Users
             );
         }
 
-        return $this->all();
+        header(
+            header: 'Location: /users',
+            response_code: 201
+        );
     }
 }
