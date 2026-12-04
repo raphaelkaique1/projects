@@ -21,12 +21,12 @@ define(
 
 require_once ROOT_DIR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
 
-$router = new App\Router();
+$routes = new App\Router();
 
-$router
+$routes
     ->get(route: '/', action: [App\Controllers\Home::class, 'index'])
     ->get(route: '/users', action: [App\Controllers\Users::class, 'all'])
     ->get(route: '/users/create', action: [App\Controllers\Users::class, 'create'])
     ->post(route: '/users/create', action: [App\Controllers\Users::class, 'store']);
 
-(new App\Main(router: $router))->run();
+(new App\Main(router: $routes))->run();
