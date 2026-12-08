@@ -29,4 +29,18 @@ $routes
     ->get(route: '/users/create', action: [App\Controllers\Users::class, 'create'])
     ->post(route: '/users/create', action: [App\Controllers\Users::class, 'store']);
 
-(new App\Main(router: $routes))->run();
+(new App\Main(
+    router: $routes,
+    request: [
+        'URI' => $_SERVER['REQUEST_URI'],
+        'METHOD' => $_SERVER['REQUEST_METHOD']
+    ],
+    env: App\Helpers\Config::getEnv(...[
+        'DB_DRIVER',
+        'DB_HOST',
+        'DB_PORT',
+        'DB_NAME',
+        'DB_USERNAME',
+        'DB_PASSWORD'
+    ])
+))->run();

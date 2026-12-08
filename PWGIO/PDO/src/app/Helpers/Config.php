@@ -9,18 +9,26 @@ use NoDiscard;
 final readonly class Config
 {
     private array $env;
+    public object $prop;
 
-    public function __construct()
+    public function __construct(?array $env = null)
     {
-        $this->env = $_ENV;
+        $this->env = $env ?? $_ENV;
+        $this->prop = (object) $this->env;
     }
 
-    #[NoDiscard()]
-    public static function getEnv(string $var, string ...$vars): ?object
+    #[
+        NoDiscard(message: 'The environment configuration result must be consumed.')
+    ]
+    public static function getEnv(string $var, string ...$vars): self
     {
-        return (object) array_intersect_key(
-            (new self())->env,
-            array_flip(array: [$var, ...$vars])
+        $env = (new self())->env;
+
+        return new self(
+            array_intersect_key(
+                $env,
+                array_flip([$var, ...$vars])
+            )
         );
     }
 }
