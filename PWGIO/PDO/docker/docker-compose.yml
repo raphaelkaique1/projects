@@ -5,9 +5,9 @@ services:
     image: postgres:19.0
     restart: unless-stopped
     environment:
-      DB_USERNAME: ${DB_USERNAME:?DB_USERNAME unset}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD unset}
-      DB_NAME: ${DB_NAME:?DB_NAME unset}
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME unset}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD unset}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME unset}
     volumes:
       - postgres_data:/var/lib/postgresql
     ports:
