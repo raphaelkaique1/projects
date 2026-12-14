@@ -66,13 +66,11 @@ class Users
                 query: 'INSERT INTO users (
                     full_name,
                     email,
-                    is_active,
-                    created_at 
+                    is_active 
                 ) VALUES (
                     :full_name,
                     :email,
-                    FALSE,
-                    NOW()
+                    :is_active
                 )'
             );
 

@@ -33,51 +33,41 @@ class Main
             'password'
         ];
 
-        $dbConnection = array_map(
-            array: $envsNeeded,
-            callback: function (string $element) use($envs) {
-                $setEnv = [];
-
-                foreach ($envs as $key => $value) {
-                    $key = preg_replace(
-                        pattern: '/_/',
-                        replacement: '',
+        foreach ($envsNeeded as $element) {
+            foreach ($envs as $key => $value) {
+                $normalizedKey = strtolower(
+                    string: str_replace(
+                        search: '_',
+                        replace: '',
                         subject: $key
-                    );
+                    )
+                );
+                $normalizedElement = strtolower(string: $element);
 
-                    !preg_match(
-                        pattern: "/{$element}/i",
-                        subject: $key,
-                        matches: $match
-                    ) ?: $setEnv[
-                        strtolower(string: $match[0])
-                    ] = $value;
+                if (
+                    str_contains(
+                        haystack: $normalizedKey,
+                        needle: $normalizedElement
+                    )
+                ) {
+                    $dbConnection[$normalizedElement] = $value;
                 }
-
-                return $setEnv;
             }
-        );
-
-        echo '<pre>';
-        var_dump($dbConnection);
-        echo '</pre>';
-        exit;
-
-        $env = $this->env->prop; # extract with reflection all props to an array assoc (knowed keys)
+        }
 
         try {
             static::$db = new \PDO(
-                dsn: "{$env->DB_DRIVER}:host={$env->DB_HOST};port={$env->DB_PORT};dbname={$env->DB_NAME}",
-                username: $env->DB_USERNAME,
-                password: $env->DB_PASSWORD,
+                dsn: "{$dbConnection['driver']}:host={$dbConnection['host']};port={$dbConnection['port']};dbname={$dbConnection['dbname']}",
+                username: $dbConnection['username'],
+                password: $dbConnection['password'],
                 options: [
                     \PDO::ATTR_EMULATE_PREPARES => false,
                     \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_OBJ
                 ]
             );
-        } catch(\Throwable) {
+        } catch(\Throwable $e) {
             throw new \PDOException(
-                ...(HttpStatusCode::INTERNAL_SERVER_ERROR)()
+                message: $e->getMessage()
             );
         }
     }
