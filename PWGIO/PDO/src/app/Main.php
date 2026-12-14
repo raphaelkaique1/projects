@@ -18,39 +18,36 @@ class Main
     ) {
         $envs = (
             new \ReflectionClass(
-                objectOrClass: $env::class
+                objectOrClass: Config::class
             )
         )
             ->getProperty(name: 'prop')
             ->getValue(object: $env);
 
-        $envsNeeded = [
-            'driver',
-            'host',
-            'port',
-            'dbname',
-            'username',
-            'password'
-        ];
-
-        foreach ($envsNeeded as $element) {
+        foreach (
+            [
+                'driver',
+                'host',
+                'port',
+                'dbname',
+                'username',
+                'password'
+            ] as $element
+        ) {
             foreach ($envs as $key => $value) {
-                $normalizedKey = strtolower(
-                    string: str_replace(
-                        search: '_',
-                        replace: '',
-                        subject: $key
-                    )
-                );
-                $normalizedElement = strtolower(string: $element);
-
                 if (
                     str_contains(
-                        haystack: $normalizedKey,
-                        needle: $normalizedElement
+                        haystack: strtolower(
+                            string: str_replace(
+                                search: '_',
+                                replace: '',
+                                subject: $key
+                            )
+                        ),
+                        needle: $element
                     )
                 ) {
-                    $dbConnection[$normalizedElement] = $value;
+                    $dbConnection[$element] = $value;
                 }
             }
         }
@@ -65,9 +62,9 @@ class Main
                     \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_OBJ
                 ]
             );
-        } catch(\Throwable $e) {
+        } catch(\Throwable) {
             throw new \PDOException(
-                message: $e->getMessage()
+                ...(HttpStatusCode::INTERNAL_SERVER_ERROR)()
             );
         }
     }
