@@ -9,59 +9,15 @@ use App\Helpers\Config;
 
 class Main
 {
-    private static \PDO $db;
+    private static DB $db;
 
     public function __construct(
         protected Router $router,
         protected array $request,
         protected Config $env
     ) {
-        $envs = (
-            new \ReflectionClass(
-                objectOrClass: Config::class
-            )
-        )
-            ->getProperty(name: 'prop')
-            ->getValue(object: $env);
-
-        foreach (
-            [
-                'driver',
-                'host',
-                'port',
-                'dbname',
-                'username',
-                'password'
-            ] as $element
-        ) {
-            foreach ($envs as $key => $value) {
-                if (
-                    str_contains(
-                        haystack: strtolower(
-                            string: str_replace(
-                                search: '_',
-                                replace: '',
-                                subject: $key
-                            )
-                        ),
-                        needle: $element
-                    )
-                ) {
-                    $dbConnection[$element] = $value;
-                }
-            }
-        }
-
         try {
-            static::$db = new \PDO(
-                dsn: "{$dbConnection['driver']}:host={$dbConnection['host']};port={$dbConnection['port']};dbname={$dbConnection['dbname']}",
-                username: $dbConnection['username'],
-                password: $dbConnection['password'],
-                options: [
-                    \PDO::ATTR_EMULATE_PREPARES => false,
-                    \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_OBJ
-                ]
-            );
+            static::$db = new DB(connectionParams: $env);
         } catch(\Throwable) {
             throw new \PDOException(
                 ...(HttpStatusCode::INTERNAL_SERVER_ERROR)()
@@ -69,7 +25,7 @@ class Main
         }
     }
 
-    public static function db(): \PDO
+    public static function db(): DB
     {
         return static::$db;
     }
