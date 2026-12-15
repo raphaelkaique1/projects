@@ -50,11 +50,12 @@ class Users
         return View::render(view: 'users/create');
     }
 
-    public function store(): void
+    public function store(): View
     {
         [
             'full_name' => $fullName,
-            'email' => $email
+            'email'     => $email,
+            'is_active' => $isActive
         ] = $_POST;
 
         $db = \App\Main::db();
@@ -66,7 +67,7 @@ class Users
                 query: 'INSERT INTO users (
                     full_name,
                     email,
-                    is_active 
+                    is_active
                 ) VALUES (
                     :full_name,
                     :email,
@@ -76,7 +77,8 @@ class Users
 
             $createNewUserStmt->execute([
                 ':full_name' => (string) $fullName,
-                ':email' => (string) $email
+                ':email'     => (string) $email,
+                ':is_active' => (bool) $isActive
             ]);
 
             $db->commit();
@@ -88,9 +90,15 @@ class Users
             );
         }
 
-        header(
-            header: 'Location: /users',
-            response_code: 201
+        $user = <<<HTML
+            <ul>
+                <li>created: {$fullName} ({$email})</li>
+            </ul>
+        HTML;
+
+        return View::render(
+            view: 'users/index',
+            params: ['show' => $user]
         );
     }
 }

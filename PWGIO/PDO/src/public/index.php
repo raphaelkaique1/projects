@@ -35,7 +35,7 @@ $routes
         'URI' => $_SERVER['REQUEST_URI'],
         'METHOD' => $_SERVER['REQUEST_METHOD']
     ],
-    env: App\Helpers\Config::getEnv(...[
+    envs: App\Helpers\Config::getEnv(...[
         'DB_DRIVER',
         'DB_HOST',
         'DB_PORT',

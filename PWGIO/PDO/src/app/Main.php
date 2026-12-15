@@ -14,11 +14,11 @@ class Main
     public function __construct(
         protected Router $router,
         protected array $request,
-        protected Config $env
+        protected Config $envs
     ) {
         try {
-            static::$db = new DB(connectionParams: $env);
-        } catch(\Throwable) {
+            static::$db = new DB(connectionParams: $envs);
+        } catch(\Throwable $e) {
             throw new \PDOException(
                 ...(HttpStatusCode::INTERNAL_SERVER_ERROR)()
             );

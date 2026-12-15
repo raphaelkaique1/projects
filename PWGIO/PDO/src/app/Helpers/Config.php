@@ -6,12 +6,12 @@ namespace App\Helpers;
 
 use NoDiscard;
 
-final readonly class Config
+class Config
 {
     private array $env;
-    public object $prop;
+    protected object $prop;
 
-    public function __construct(?array $env = null)
+    private function __construct(?array $env = null)
     {
         $this->env = $env ?? $_ENV;
         $this->prop = (object) $this->env;
