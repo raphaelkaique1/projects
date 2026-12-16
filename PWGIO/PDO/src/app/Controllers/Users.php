@@ -5,11 +5,11 @@ declare(strict_types = 1);
 namespace App\Controllers;
 
 use App\View;
+use App\Models\User;
 use App\Enums\HttpStatusCode;
 
 class Users
 {
-
     public function all(): View
     {
         $db = \App\Main::db();
@@ -50,7 +50,7 @@ class Users
         return View::render(view: 'users/create');
     }
 
-    public function store(): View
+    public function store(): void
     {
         [
             'full_name' => $fullName,
@@ -63,23 +63,12 @@ class Users
         try {
             $db->beginTransaction();
 
-            $createNewUserStmt = $db->prepare(
-                query: 'INSERT INTO users (
-                    full_name,
-                    email,
-                    is_active
-                ) VALUES (
-                    :full_name,
-                    :email,
-                    :is_active
-                )'
+            $userModel = new User();
+            $userId = $userModel->create(
+                fullName: (string) $fullName,
+                email: (string) $email,
+                isActive: (bool) $isActive
             );
-
-            $createNewUserStmt->execute([
-                ':full_name' => (string) $fullName,
-                ':email'     => (string) $email,
-                ':is_active' => (bool) $isActive
-            ]);
 
             $db->commit();
         } catch (\Throwable) {
@@ -90,15 +79,8 @@ class Users
             );
         }
 
-        $user = <<<HTML
-            <ul>
-                <li>created: {$fullName} ({$email})</li>
-            </ul>
-        HTML;
-
-        return View::render(
-            view: 'users/index',
-            params: ['show' => $user]
+        header(
+            header: 'Location: /users'
         );
     }
 }

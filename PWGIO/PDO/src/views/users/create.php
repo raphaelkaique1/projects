@@ -6,4 +6,5 @@
     <input type="checkbox" name="is_active" id="is_active" checked/>
     <button type="submit">submit</button>
 </form>
+<a href="/users">back</a>
 <a href="/">home</a>
