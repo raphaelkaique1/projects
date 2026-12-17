@@ -1,0 +1,327 @@
+
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# ==================================================
+# PROJECT CONFIGURATION
+# ==================================================
+
+ROOT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+    pwd -P
+)"
+
+cd "$ROOT_DIR"
+
+COMPOSE=(
+    docker compose
+    --env-file "$ROOT_DIR/.env"
+    -f "$ROOT_DIR/docker/docker-compose.yml"
+)
+
+SRC_DIR="$ROOT_DIR/src"
+TESTS_DIR="$ROOT_DIR/tests"
+PHPUNIT_CONFIG="$ROOT_DIR/phpunit.xml"
+
+INSTALL=false
+ENVIRONMENT=""
+
+# ==================================================
+# HELPERS
+# ==================================================
+
+usage() {
+    cat <<'EOF'
+
+Maestro - PHP Project Manager
+
+Usage:
+    ./.maestro [options]
+
+Options:
+    -i, --install    Install dependencies.
+    -d, --dev        Start development environment and run tests.
+    -p, --prod       Start production services.
+    -h, --help       Display this help.
+
+Examples:
+    ./.maestro --install --dev
+    ./.maestro --install --prod
+    ./.maestro --dev
+    ./.maestro --prod
+
+EOF
+}
+
+log() {
+    printf '\n\033[1;34m[MAESTRO]\033[0m %s\n' "$1"
+}
+
+error() {
+    printf '\n\033[1;31m[ERROR]\033[0m %s\n' "$1" >&2
+    exit 1
+}
+
+# ==================================================
+# ARGUMENT PARSING
+# ==================================================
+
+while (($#)); do
+
+    case "$1" in
+
+        -i|--install)
+            INSTALL=true
+            ;;
+
+        -d|--dev)
+            [[ -z "$ENVIRONMENT" ]] || error \
+                "Choose only one environment: --dev or --prod."
+
+            ENVIRONMENT="dev"
+            ;;
+
+        -p|--prod)
+            [[ -z "$ENVIRONMENT" ]] || error \
+                "Choose only one environment: --dev or --prod."
+
+            ENVIRONMENT="prod"
+            ;;
+
+        -h|--help)
+            usage
+            exit 0
+            ;;
+
+        *)
+            error "Unknown option: $1"
+            ;;
+
+    esac
+
+    shift
+
+done
+
+# ==================================================
+# VALIDATION
+# ==================================================
+
+[[ -n "$ENVIRONMENT" ]] || {
+    usage
+    error "Specify an environment: --dev or --prod."
+}
+
+[[ -f "$ROOT_DIR/.env" ]] || error \
+    ".env file not found."
+
+[[ -f "$ROOT_DIR/docker/docker-compose.yml" ]] || error \
+    "Docker Compose configuration not found."
+
+[[ -f "$ROOT_DIR/docker/Dockerfile" ]] || error \
+    "Dockerfile not found."
+
+[[ -f "$SRC_DIR/composer.json" ]] || error \
+    "src/composer.json not found."
+
+if [[ "$ENVIRONMENT" == "prod" && "$INSTALL" == true ]]; then
+    [[ -f "$SRC_DIR/composer.lock" ]] || error \
+        "composer.lock not found. Generate and commit the lockfile first."
+fi
+
+if [[ "$ENVIRONMENT" == "dev" ]]; then
+    [[ -d "$TESTS_DIR" ]] || error \
+        "tests directory not found."
+
+    [[ -f "$PHPUNIT_CONFIG" ]] || error \
+        "phpunit.xml not found."
+fi
+
+log "Validating Docker Compose configuration..."
+
+"${COMPOSE[@]}" config --quiet
+
+# ==================================================
+# DOCKER BUILD
+# ==================================================
+
+build_images() {
+    local services=(app)
+
+    if [[ "$ENVIRONMENT" == "dev" ]]; then
+        services+=(tests)
+    fi
+
+    log "Building Docker images..."
+
+    "${COMPOSE[@]}" build \
+        --pull=false \
+        "${services[@]}"
+}
+
+# ==================================================
+# DEVELOPMENT DEPENDENCIES
+# ==================================================
+
+install_dev() {
+    log "Checking PHPUnit dependency..."
+
+    local has_phpunit
+
+    has_phpunit="$(
+        "${COMPOSE[@]}" run --rm --no-deps tests php -r '
+            $composer = json_decode(
+                file_get_contents("composer.json"),
+                true,
+                flags: JSON_THROW_ON_ERROR
+            );
+
+            echo isset(
+                $composer["require-dev"]["phpunit/phpunit"]
+            ) ? "yes" : "no";
+        '
+    )"
+
+    if [[ "$has_phpunit" == "yes" ]]; then
+
+        log "Installing development dependencies..."
+
+        "${COMPOSE[@]}" run --rm --no-deps tests \
+            composer install \
+            --no-interaction \
+            --prefer-dist
+
+    else
+
+        log "Adding PHPUnit dependency..."
+
+        "${COMPOSE[@]}" run --rm --no-deps tests \
+            composer require \
+            --dev \
+            --no-interaction \
+            --prefer-dist \
+            "phpunit/phpunit:^13"
+
+    fi
+
+    log "Development dependencies installed."
+}
+
+# ==================================================
+# PRODUCTION DEPENDENCIES
+# ==================================================
+
+install_prod() {
+    log "Installing production dependencies..."
+
+    "${COMPOSE[@]}" run --rm --no-deps app \
+        composer install \
+        --no-dev \
+        --no-interaction \
+        --prefer-dist \
+        --optimize-autoloader
+
+    log "Production dependencies installed."
+}
+
+# ==================================================
+# INSTALLATION
+# ==================================================
+
+install() {
+    case "$ENVIRONMENT" in
+
+        dev)
+            install_dev
+            ;;
+
+        prod)
+            install_prod
+            ;;
+
+    esac
+}
+
+# ==================================================
+# DEVELOPMENT ENVIRONMENT
+# ==================================================
+
+
+development() {
+    log "Checking PHPUnit installation..."
+
+    "${COMPOSE[@]}" run --rm --no-deps tests php -r '
+        $files = [
+            "/var/www/vendor/bin/phpunit",
+            "/var/phpunit.xml",
+        ];
+
+        foreach ($files as $file) {
+            if (!is_file($file)) {
+                fwrite(STDERR, "Missing file: {$file}\n");
+                exit(1);
+            }
+        }
+
+        if (!is_dir("/var/tests")) {
+            fwrite(STDERR, "Tests directory not found.\n");
+            exit(1);
+        }
+    ' || error "Invalid PHPUnit configuration or missing dependencies."
+
+    log "Validating PHPUnit XML configuration..."
+
+    "${COMPOSE[@]}" run --rm --no-deps tests \
+        php /var/www/vendor/bin/phpunit \
+        --configuration /var/phpunit.xml \
+        --validate-configuration
+
+    log "Starting development environment..."
+
+    "${COMPOSE[@]}" up -d db app nginx
+
+    log "Running PHPUnit..."
+
+    "${COMPOSE[@]}" run --rm tests \
+        php /var/www/vendor/bin/phpunit \
+        --configuration /var/phpunit.xml
+
+    log "Development environment ready."
+}
+
+# ==================================================
+# PRODUCTION ENVIRONMENT
+# ==================================================
+
+production() {
+    log "Starting production services..."
+
+    "${COMPOSE[@]}" up -d db app nginx
+
+    log "Production services started."
+}
+
+# ==================================================
+# EXECUTION
+# ==================================================
+
+build_images
+
+if [[ "$INSTALL" == true ]]; then
+    install
+fi
+
+case "$ENVIRONMENT" in
+
+    dev)
+        development
+        ;;
+
+    prod)
+        production
+        ;;
+
+esac
+
+log "Operation completed successfully."
