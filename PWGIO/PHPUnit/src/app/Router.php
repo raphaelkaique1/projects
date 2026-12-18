@@ -13,7 +13,7 @@ final class Router
 {
     private array $routes = [];
 
-    public function register(
+    private function register(
         HttpRequestMethod $requestMethod,
         string $route,
         callable|array $action
