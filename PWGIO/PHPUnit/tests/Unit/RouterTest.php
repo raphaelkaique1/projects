@@ -34,4 +34,27 @@ class RouterTest extends TestCase
             actual: $routerRegister->routes()
         );
     }
+
+    #[Test]
+    public function it_registers_a_get_route(): void
+    {
+        // Arrange: given that we have a router object
+        $router = new \App\Router();
+
+        // Act: when we call a register method
+        $router->get(
+            route: '/',
+            action: [\App\Controllers\Home::class, 'index']
+        );
+
+        // Assert: then we assert route was registered
+        $this->assertSame(
+            expected: [
+                'GET' => [
+                    '/' => [\App\Controllers\Home::class, 'index']
+                ]
+            ],
+            actual: $router->routes()
+        );
+    }
 }
