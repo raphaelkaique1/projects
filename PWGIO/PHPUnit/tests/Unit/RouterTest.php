@@ -10,15 +10,25 @@ use PHPUnit\Framework\TestCase;
 
 class RouterTest extends TestCase
 {
+    private Router $router;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Arrange: given that we have a router object
+        $this->router = new Router();
+    }
+
     #[Test]
     public function it_registers_a_route(): void
     {
         $routerRegister = (new \ReflectionMethod(
-            objectOrMethod: \App\Router::class,
+            objectOrMethod: $this->router::class,
             method: 'register'
         ))->invoke(
-            // Arrange: given that we have a router object
-            object: new \App\Router(),
+            object: $this->router,
             // Act: when we call a register method
             requestMethod: \App\Immutables\HttpRequestMethod::GET,
             route: '/',
@@ -39,11 +49,8 @@ class RouterTest extends TestCase
     #[Test]
     public function it_registers_a_get_route(): void
     {
-        // Arrange: given that we have a router object
-        $router = new \App\Router();
-
         // Act: when we call a register method
-        $router->get(
+        $this->router->get(
             route: '/',
             action: [\App\Controllers\Home::class, 'index']
         );
@@ -55,7 +62,7 @@ class RouterTest extends TestCase
                     '/' => [\App\Controllers\Home::class, 'index']
                 ]
             ],
-            actual: $router->routes()
+            actual: $this->router->routes()
         );
     }
 
@@ -63,7 +70,7 @@ class RouterTest extends TestCase
     public function there_are_no_routes_when_router_is_created(): void
     {
         $this->assertEmpty(
-            actual: (new Router())->routes()
+            actual: $this->router->routes()
         );
     }
 }
