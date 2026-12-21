@@ -39,7 +39,7 @@ final class Router
 
     public function resolve(string $requestUri, string $requestMethod): mixed
     {
-        $route = parse_url(
+        $route = \parse_url(
                 url: $requestUri,
                 component: PHP_URL_PATH
             ) ?? throw new \Uri\InvalidUriException(
@@ -55,23 +55,50 @@ final class Router
                 )
             );
 
-        if (is_callable(value: $action)) {
+        if (\is_callable(value: $action)) {
             return $action();
         }
 
-        is_array(value: $action) and [$class, $method] = $action;
-        class_exists(class: $class) and $class = new $class();
-        is_object(value: $class)
-        && method_exists(
+        (
+            !\is_array($action) ||
+            2 !== \count($action) ||
+            !\is_string($action[1])
+        )
+            && throw new \InvalidArgumentException(
+                ...HttpStatusCode::NOT_ACCEPTABLE->response(
+                    'This web server, after performing server-driven content negotiation, doesn\'t find any content that conforms to the criteria given by the user agent.'
+                )
+            );
+
+        [$class, $method] = $action;
+
+        (
+            \is_string($class)
+            && \class_exists($class)
+        )
+            ? $class = new $class()
+            : throw new \LogicException(
+                ...HttpStatusCode::NOT_ACCEPTABLE->response(
+                    'This web server, after performing server-driven content negotiation, doesn\'t find any content that conforms to the criteria given by the user agent.'
+                )
+            );
+
+        (
+            !\is_object(value: $class)
+            || !\method_exists(
                 object_or_class: $class,
                 method: $method
             )
-        and $result = $class?->$method();
-
-        return $result ?? throw new \BadMethodCallException(
-            ...HttpStatusCode::NOT_IMPLEMENTED->response(
-                'The request method is not supported by the server and cannot be handled.'
+            || !\is_callable(
+                value: [$class, $method]
             )
-        );
+        )
+            && throw new \BadMethodCallException(
+                ...HttpStatusCode::NOT_IMPLEMENTED->response(
+                    'The request method is not supported by the server and cannot be handled.'
+                )
+            );
+
+        return $class?->{$method}();
     }
 }

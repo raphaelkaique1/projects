@@ -20,7 +20,9 @@ class Main
             static::$db = new DB(connectionParams: $envs);
         } catch(\Throwable) {
             throw new \PDOException(
-                ...(HttpStatusCode::INTERNAL_SERVER_ERROR)()
+                ...HttpStatusCode::INTERNAL_ERROR->response(
+                    'The server has encountered a situation it does not know how to handle.'
+                )
             );
         }
     }

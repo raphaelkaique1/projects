@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Router;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -72,5 +73,40 @@ class RouterTest extends TestCase
         $this->assertEmpty(
             actual: $this->router->routes()
         );
+    }
+
+    #[
+        Test,
+        DataProvider(
+            methodName: 'routeNotFoundCases'
+        )
+    ]
+    public function it_throws_route_not_found_exception(
+        string $requestUri,
+        string $requestMethod
+    ): void {
+        $this->router->get(
+            route: '/',
+            action: ['Home', 'index']
+        );
+
+        $this->expectException(
+            exception: \App\Exceptions\RouteNotFoundException::class
+        );
+
+        $this->router->resolve(
+            requestUri: $requestUri,
+            requestMethod: $requestMethod
+        );
+    }
+
+    public static function routeNotFoundCases(): array
+    {
+        return [
+            'unknown_route' => [
+                'requestUri' => '/thisRouteDoesNotExists',
+                'requestMethod' => (\App\Immutables\HttpRequestMethod::GET)()
+            ]
+        ];
     }
 }
