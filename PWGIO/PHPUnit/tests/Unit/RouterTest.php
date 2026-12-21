@@ -109,4 +109,39 @@ class RouterTest extends TestCase
             ]
         ];
     }
+
+    #[
+        Test,
+        DataProvider(
+            methodName: 'badMethodCallCases'
+        )
+    ]
+    public function it_throws_bad_method_call_exception(
+        string $requestUri,
+        string $requestMethod
+    ): void {
+        $this->router->get(
+            route: '/',
+            action: [\App\Controllers\Home::class, 'error']
+        );
+
+        $this->expectException(
+            exception: \BadMethodCallException::class
+        );
+
+        $this->router->resolve(
+            requestUri: $requestUri,
+            requestMethod: $requestMethod
+        );
+    }
+
+    public static function badMethodCallCases(): array
+    {
+        return [
+            'unknown_method' => [
+                'requestUri' => '/',
+                'requestMethod' => (\App\Immutables\HttpRequestMethod::GET)()
+            ]
+        ];
+    }
 }
