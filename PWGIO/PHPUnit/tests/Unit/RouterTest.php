@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Router;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -55,6 +56,14 @@ class RouterTest extends TestCase
                 ]
             ],
             actual: $router->routes()
+        );
+    }
+
+    #[Test]
+    public function there_are_no_routes_when_router_is_created(): void
+    {
+        $this->assertEmpty(
+            actual: (new Router())->routes()
         );
     }
 }
