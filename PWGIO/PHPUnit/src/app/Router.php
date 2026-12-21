@@ -32,15 +32,6 @@ final class Router
         );
     }
 
-    public function post(string $route, callable|array $action): ?self
-    {
-        return $this->register(
-            requestMethod: HttpRequestMethod::POST,
-            route: $route,
-            action: $action
-        );
-    }
-
     public function routes(): array
     {
         return $this->routes;
