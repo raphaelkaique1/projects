@@ -6,6 +6,15 @@ namespace Tests\DataProviders;
 
 final readonly class RouterDataProvider
 {
+    public static function home(): object {
+        return new class() {
+            public function index(): string
+            {
+                return 'method';
+            }
+        };
+    }
+
     public static function routeNotFoundCases(): array
     {
         return [

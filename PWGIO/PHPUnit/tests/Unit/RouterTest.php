@@ -34,14 +34,14 @@ class RouterTest extends TestCase
             // Act: when we call a register method
             requestMethod: \App\Immutables\HttpRequestMethod::GET,
             route: '/',
-            action: [\App\Controllers\Home::class, 'index']
+            action: [RouterDataProvider::home()::class, 'index']
         );
 
         // Assert: then we assert route was registered
         $this->assertSame(
             expected: [
                 'GET' => [
-                    '/' => [\App\Controllers\Home::class, 'index']
+                    '/' => [RouterDataProvider::home()::class, 'index']
                 ]
             ],
             actual: $routerRegister->routes()
@@ -54,14 +54,14 @@ class RouterTest extends TestCase
         // Act: when we call a register method
         $this->router->get(
             route: '/',
-            action: [\App\Controllers\Home::class, 'index']
+            action: [RouterDataProvider::home()::class, 'index']
         );
 
         // Assert: then we assert route was registered
         $this->assertSame(
             expected: [
                 'GET' => [
-                    '/' => [\App\Controllers\Home::class, 'index']
+                    '/' => [RouterDataProvider::home()::class, 'index']
                 ]
             ],
             actual: $this->router->routes()
@@ -115,7 +115,7 @@ class RouterTest extends TestCase
     ): void {
         $this->router->get(
             route: '/',
-            action: [\App\Controllers\Home::class, 'error']
+            action: [RouterDataProvider::home()::class, 'error']
         );
 
         $this->expectException(
@@ -125,6 +125,39 @@ class RouterTest extends TestCase
         $this->router->resolve(
             requestUri: $requestUri,
             requestMethod: $requestMethod
+        );
+    }
+
+    #[Test]
+    public function it_resolves_route_from_a_closure(): void
+    {
+        $this->router->get(
+            route: '/',
+            action: fn(): string => 'closure'
+        );
+
+        $this->assertSame(
+            expected: 'closure',
+            actual: $this->router->resolve(
+                requestUri: '/',
+                requestMethod: 'GET'
+            )
+        );
+    }
+
+    public function it_resolves_route_from_a_method(): void
+    {
+        $this->router->get(
+            route: '/',
+            action: [RouterDataProvider::home()::class, 'index']
+        );
+
+        $this->assertSame(
+            expected: [RouterDataProvider::home()::class, 'index'],
+            actual: $this->router->resolve(
+                requestUri: '/',
+                requestMethod: 'GET'
+            )
         );
     }
 }
