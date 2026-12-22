@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Router;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
+use Tests\DataProviders\RouterDataProvider;
 
 class RouterTest extends TestCase
 {
@@ -77,7 +78,8 @@ class RouterTest extends TestCase
 
     #[
         Test,
-        DataProvider(
+        DataProviderExternal(
+            className: RouterDataProvider::class,
             methodName: 'routeNotFoundCases'
         )
     ]
@@ -100,19 +102,10 @@ class RouterTest extends TestCase
         );
     }
 
-    public static function routeNotFoundCases(): array
-    {
-        return [
-            'unknown_route' => [
-                'requestUri' => '/thisRouteDoesNotExists',
-                'requestMethod' => (\App\Immutables\HttpRequestMethod::GET)()
-            ]
-        ];
-    }
-
     #[
         Test,
-        DataProvider(
+        DataProviderExternal(
+            className: RouterDataProvider::class,
             methodName: 'badMethodCallCases'
         )
     ]
@@ -133,15 +126,5 @@ class RouterTest extends TestCase
             requestUri: $requestUri,
             requestMethod: $requestMethod
         );
-    }
-
-    public static function badMethodCallCases(): array
-    {
-        return [
-            'unknown_method' => [
-                'requestUri' => '/',
-                'requestMethod' => (\App\Immutables\HttpRequestMethod::GET)()
-            ]
-        ];
     }
 }
