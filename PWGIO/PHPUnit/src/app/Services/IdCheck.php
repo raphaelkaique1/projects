@@ -6,7 +6,7 @@ namespace App\Services;
 
 class IdCheck
 {
-    public function process(array $data): bool
+    public function validate(array $data): bool
     {
         $cpfInquiry = new Datavalid();
         $isCpfValid = $cpfInquiry->verify(cpf: $data['cpf']);

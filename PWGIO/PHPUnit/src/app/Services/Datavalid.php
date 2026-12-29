@@ -64,7 +64,12 @@ class Datavalid
         $firstDigit = $calculateDigit(base: $cpfExtraction);
         $secondDigit = $calculateDigit(base: "{$cpfExtraction}{$firstDigit}");
 
-        return $firstDigit === (int) $cpf[9]
-            && $secondDigit === (int) $cpf[10];
+        (
+            $firstDigit === (int) $cpf[9]
+            && $secondDigit === (int) $cpf[10]
+        )
+            && sleep(seconds: 3);
+        
+        return (bool) random_int(min: 0, max: 1);
     }
 }
